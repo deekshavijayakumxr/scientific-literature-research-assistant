@@ -124,7 +124,7 @@ During this phase, the RAG system was built and validated, including:
 * Citation-grounded prompting
 * Conversational query rewriting
 * Streamlit application development
-* Persistent chat history using SQLite
+* Per-session chat history using SQLite
 
 The goal was to validate the **retrieval and generation workflow locally before deployment**.
 
@@ -402,7 +402,7 @@ Instead of treating every message as an isolated question, the application uses 
 
 # 🗃️ Persistent Chat History
 
-The application uses **SQLite** to persist chat sessions and messages.
+The application uses **SQLite** to keep each visitor's chats separate during their session.
 
 The structure is conceptually:
 
@@ -414,7 +414,7 @@ Chats
        └── Assistant responses
 ```
 
-This allows users to create and continue research conversations within the application.
+History resets when the page is refreshed.
 
 ---
 
@@ -427,7 +427,7 @@ The application provides:
 * Research question input
 * Conversational chat interface
 * New chat functionality
-* Persistent chat history
+* Per-session chat history
 * Context-aware follow-up questions
 * Citation-grounded answers
 * Evidence inspection
@@ -551,7 +551,7 @@ scientific-literature-research-assistant/
 │   └── processed/
 │
 ├── notebooks/
-│   └── final_papers_10260.pkl
+│   └── 01_openalex_exploration.ipynb
 │
 ├── requirements.txt
 ├── README.md
@@ -686,7 +686,7 @@ For cloud deployment, the key is stored using Streamlit's secrets management.
 | Citation-grounded generation       | ✅      |
 | Conversational query rewriting     | ✅      |
 | Context-aware follow-ups           | ✅      |
-| Persistent chat history            | ✅      |
+| Persession chat history            | ✅      |
 | SQLite storage                     | ✅      |
 | Streamlit interface                | ✅      |
 | Cloud LLM inference                | ✅      |
