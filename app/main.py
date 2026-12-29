@@ -1,6 +1,7 @@
 import sys
 import os
 import sqlite3
+import uuid
 import json
 from pathlib import Path
 
@@ -49,8 +50,15 @@ def get_groq_client():
 # Database
 # --------------------------------------------------
 
-DB_PATH = PROJECT_ROOT / "data" / "research_assistant.db"
+DB_PATH = PROJECT_ROOT / "data" / "chats_v2.db"
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+
+def get_session_id():
+    """One private ID per browser session, so visitors only see their own chats."""
+    if "session_id" not in st.session_state:
+        st.session_state.session_id = str(uuid.uuid4())
+    return st.session_state.session_id
 
 
 def get_connection():
@@ -66,8 +74,10 @@ def initialize_database():
         """
         CREATE TABLE IF NOT EXISTS chats (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL UNIQUE,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            session_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (session_id, name)
         )
         """
     )
@@ -91,13 +101,14 @@ def initialize_database():
 
     # Create first chat if database is empty
     existing_chat = conn.execute(
-        "SELECT id FROM chats ORDER BY id LIMIT 1"
+        "SELECT id FROM chats WHERE session_id = ? ORDER BY id LIMIT 1",
+        (get_session_id(),)
     ).fetchone()
 
     if existing_chat is None:
         conn.execute(
-            "INSERT INTO chats (name) VALUES (?)",
-            ("Chat 1",)
+            "INSERT INTO chats (session_id, name) VALUES (?, ?)",
+            (get_session_id(), "Chat 1")
         )
         conn.commit()
 
@@ -111,8 +122,10 @@ def get_chats():
         """
         SELECT id, name
         FROM chats
+        WHERE session_id = ?
         ORDER BY id
-        """
+        """,
+        (get_session_id(),)
     ).fetchall()
 
     conn.close()
@@ -124,7 +137,8 @@ def create_chat():
     conn = get_connection()
 
     count = conn.execute(
-        "SELECT COUNT(*) FROM chats"
+        "SELECT COUNT(*) FROM chats WHERE session_id = ?",
+        (get_session_id(),)
     ).fetchone()[0]
 
     chat_number = count + 1
@@ -132,16 +146,16 @@ def create_chat():
 
     # Prevent accidental duplicate names
     while conn.execute(
-        "SELECT id FROM chats WHERE name = ?",
-        (chat_name,)
+        "SELECT id FROM chats WHERE session_id = ? AND name = ?",
+        (get_session_id(), chat_name)
     ).fetchone():
 
         chat_number += 1
         chat_name = f"Chat {chat_number}"
 
     cursor = conn.execute(
-        "INSERT INTO chats (name) VALUES (?)",
-        (chat_name,)
+        "INSERT INTO chats (session_id, name) VALUES (?, ?)",
+        (get_session_id(), chat_name)
     )
 
     conn.commit()
